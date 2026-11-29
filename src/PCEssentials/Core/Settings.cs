@@ -86,26 +86,31 @@ public sealed class SnapSettings
         ["restore"] = "Ctrl+Win+Back",
         ["nextDisplay"] = "Ctrl+Win+Alt+Right",
         ["previousDisplay"] = "Ctrl+Win+Alt+Left",
-        ["firstFourFifths"] = "",
-        ["lastFifth"] = "",
-        ["firstFifth"] = "",
-        ["lastFourFifths"] = "",
+        ["firstThreeQuarters"] = "",
+        ["lastQuarter"] = "",
+        ["firstQuarter"] = "",
+        ["lastThreeQuarters"] = "",
     };
     /// Sizes the left/right hotkeys cycle through on repeated presses, as fractions of the screen width.
-    public List<double> CycleFractions { get; set; } = [0.5, 0.8, 0.2];
+    public List<double> CycleFractions { get; set; } = [0.5, 0.75, 0.25];
     /// Set once the thirds split saved by an older version has been swapped for the 80/20 split.
     public bool EightyTwentyApplied { get; set; }
+    /// Set once the thirds or 80/20 split saved by an older version has been swapped for quarters.
+    public bool QuartersApplied { get; set; }
 
-    /// Swaps the 1/3 : 2/3 split an older version saved for the 80/20 one, keeping any shortcuts set for it.
-    public void ApplyEightyTwenty()
+    /// Swaps the splits older versions saved (1/3 : 2/3, then 80/20) for quarters, keeping any shortcuts set for them.
+    public void ApplyQuarters()
     {
-        if (EightyTwentyApplied) return;
-        EightyTwentyApplied = true;
+        if (QuartersApplied) return;
+        QuartersApplied = EightyTwentyApplied = true;
+        static bool Near(double f, double target) => Math.Abs(f - target) < 0.01;
         CycleFractions = CycleFractions
-            .Select(f => Math.Abs(f - 1 / 3.0) < 0.01 ? 0.2 : Math.Abs(f - 2 / 3.0) < 0.01 ? 0.8 : f)
+            .Select(f => Near(f, 1 / 3.0) || Near(f, 0.2) ? 0.25 : Near(f, 2 / 3.0) || Near(f, 0.8) ? 0.75 : f)
             .Distinct().ToList();
-        foreach (var (old, renamed) in new[] { ("firstTwoThirds", "firstFourFifths"), ("lastThird", "lastFifth"),
-                                               ("firstThird", "firstFifth"), ("lastTwoThirds", "lastFourFifths") })
+        foreach (var (old, renamed) in new[] { ("firstTwoThirds", "firstThreeQuarters"), ("firstFourFifths", "firstThreeQuarters"),
+                                               ("lastThird", "lastQuarter"), ("lastFifth", "lastQuarter"),
+                                               ("firstThird", "firstQuarter"), ("firstFifth", "firstQuarter"),
+                                               ("lastTwoThirds", "lastThreeQuarters"), ("lastFourFifths", "lastThreeQuarters") })
         {
             if (!Hotkeys.Remove(old, out var keys)) continue;
             if (!Hotkeys.TryGetValue(renamed, out var existing) || string.IsNullOrEmpty(existing)) Hotkeys[renamed] = keys;
@@ -276,7 +281,7 @@ public sealed class AppSettings
                         loaded.Island.Sections.Insert(loaded.Island.Sections.IndexOf("keepAwake") + 1, "color");
                     loaded.Island.ColorSectionApplied = true;
                 }
-                loaded.Snap.ApplyEightyTwenty();
+                loaded.Snap.ApplyQuarters();
                 return loaded;
             }
         }

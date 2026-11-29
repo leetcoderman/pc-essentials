@@ -84,13 +84,31 @@ public sealed class SnapSettings
         ["restore"] = "Ctrl+Win+Back",
         ["nextDisplay"] = "Ctrl+Win+Alt+Right",
         ["previousDisplay"] = "Ctrl+Win+Alt+Left",
-        ["firstThird"] = "",
-        ["lastThird"] = "",
-        ["firstTwoThirds"] = "",
-        ["lastTwoThirds"] = "",
+        ["firstFourFifths"] = "",
+        ["lastFifth"] = "",
+        ["firstFifth"] = "",
+        ["lastFourFifths"] = "",
     };
     /// Sizes the left/right hotkeys cycle through on repeated presses, as fractions of the screen width.
-    public List<double> CycleFractions { get; set; } = [1.0 / 2, 1.0 / 3, 2.0 / 3];
+    public List<double> CycleFractions { get; set; } = [0.5, 0.8, 0.2];
+    /// Set once the thirds split saved by an older version has been swapped for the 80/20 split.
+    public bool EightyTwentyApplied { get; set; }
+
+    /// Swaps the 1/3 : 2/3 split an older version saved for the 80/20 one, keeping any shortcuts set for it.
+    public void ApplyEightyTwenty()
+    {
+        if (EightyTwentyApplied) return;
+        EightyTwentyApplied = true;
+        CycleFractions = CycleFractions
+            .Select(f => Math.Abs(f - 1 / 3.0) < 0.01 ? 0.2 : Math.Abs(f - 2 / 3.0) < 0.01 ? 0.8 : f)
+            .Distinct().ToList();
+        foreach (var (old, renamed) in new[] { ("firstTwoThirds", "firstFourFifths"), ("lastThird", "lastFifth"),
+                                               ("firstThird", "firstFifth"), ("lastTwoThirds", "lastFourFifths") })
+        {
+            if (!Hotkeys.Remove(old, out var keys)) continue;
+            if (!Hotkeys.TryGetValue(renamed, out var existing) || string.IsNullOrEmpty(existing)) Hotkeys[renamed] = keys;
+        }
+    }
     public int Gap { get; set; } = 0;
 }
 
@@ -233,6 +251,7 @@ public sealed class AppSettings
                     loaded.Island.OpenOnHover = true;
                     loaded.Island.HoverDefaultApplied = true;
                 }
+                loaded.Snap.ApplyEightyTwenty();
                 return loaded;
             }
         }

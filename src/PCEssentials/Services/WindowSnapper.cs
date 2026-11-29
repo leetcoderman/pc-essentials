@@ -16,7 +16,7 @@ public sealed class WindowSnapper
     [
         "left", "right", "centerThird", "top", "bottom", "topLeft", "topRight", "bottomLeft", "bottomRight",
         "maximize", "almostMaximize", "maximizeHeight", "smaller", "larger", "center", "restore",
-        "nextDisplay", "previousDisplay", "firstThird", "lastThird", "firstTwoThirds", "lastTwoThirds",
+        "nextDisplay", "previousDisplay", "firstFourFifths", "lastFifth", "firstFifth", "lastFourFifths",
     ];
 
     public static string DisplayName(string action) => action switch
@@ -25,8 +25,8 @@ public sealed class WindowSnapper
         "topLeft" => "Top left", "topRight" => "Top right", "bottomLeft" => "Bottom left", "bottomRight" => "Bottom right",
         "maximize" => "Maximise", "almostMaximize" => "Almost maximise", "maximizeHeight" => "Maximise height",
         "smaller" => "Make smaller", "larger" => "Make larger", "center" => "Centre", "restore" => "Restore",
-        "nextDisplay" => "Next display", "previousDisplay" => "Previous display", "firstThird" => "First third",
-        "lastThird" => "Last third", "firstTwoThirds" => "First two thirds", "lastTwoThirds" => "Last two thirds",
+        "nextDisplay" => "Next display", "previousDisplay" => "Previous display", "firstFourFifths" => "Left 80%",
+        "lastFifth" => "Right 20%", "firstFifth" => "Left 20%", "lastFourFifths" => "Right 80%",
         _ => action,
     };
 
@@ -85,10 +85,10 @@ public sealed class WindowSnapper
             case "bottomLeft": return fractions.Select(f => R(0, H / 2.0, W * f, H / 2.0)).ToList();
             case "bottomRight": return fractions.Select(f => R(W * (1 - f), H / 2.0, W * f, H / 2.0)).ToList();
             case "centerThird": return [R(W / 3.0, 0, W / 3.0, H)];
-            case "firstThird": return [R(0, 0, W / 3.0, H)];
-            case "lastThird": return [R(W * 2 / 3.0, 0, W / 3.0, H)];
-            case "firstTwoThirds": return [R(0, 0, W * 2 / 3.0, H)];
-            case "lastTwoThirds": return [R(W / 3.0, 0, W * 2 / 3.0, H)];
+            case "firstFourFifths": return [R(0, 0, W * 0.8, H)];
+            case "lastFifth": return [R(W * 0.8, 0, W * 0.2, H)];
+            case "firstFifth": return [R(0, 0, W * 0.2, H)];
+            case "lastFourFifths": return [R(W * 0.2, 0, W * 0.8, H)];
             case "maximize": return [R(0, 0, W, H)];
             case "almostMaximize": return [R(W * 0.05, H * 0.05, W * 0.9, H * 0.9)];
             case "maximizeHeight": return [new RECT(current.Left, w.Top + gap, current.Right, w.Bottom - gap)];

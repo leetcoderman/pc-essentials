@@ -367,7 +367,8 @@ public sealed partial class SettingsWindow : Window
     private TextBox CycleBox(SnapSettings snap)
     {
         static string Frac(double f) => Math.Abs(f - 0.5) < 0.01 ? "1/2" : Math.Abs(f - 1 / 3.0) < 0.01 ? "1/3" : Math.Abs(f - 2 / 3.0) < 0.01 ? "2/3"
-            : Math.Abs(f - 0.25) < 0.01 ? "1/4" : Math.Abs(f - 0.75) < 0.01 ? "3/4" : f.ToString("0.##");
+            : Math.Abs(f - 0.25) < 0.01 ? "1/4" : Math.Abs(f - 0.75) < 0.01 ? "3/4"
+            : Math.Abs(f - 0.2) < 0.01 ? "1/5" : Math.Abs(f - 0.8) < 0.01 ? "4/5" : f.ToString("0.##");
         var box = new TextBox { Text = string.Join(", ", snap.CycleFractions.Select(Frac)), Width = 230, HorizontalAlignment = HorizontalAlignment.Left };
         box.LostFocus += (_, _) =>
         {

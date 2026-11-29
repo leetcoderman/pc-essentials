@@ -4,7 +4,8 @@ using System.Windows.Media;
 
 namespace PCEssentials.UI.Island;
 
-/// Display colour: one big switch between the NVIDIA colour look from settings and the driver's defaults.
+/// Display: one big switch between the NVIDIA colour look from settings and the driver's defaults, and a tick
+/// per connected monitor to turn it on or off.
 public sealed class ColorPage : IslandPage
 {
     private readonly Pressable _tile = new() { Width = 150, Height = 150, CornerRadius = new CornerRadius(16) };
@@ -12,6 +13,7 @@ public sealed class ColorPage : IslandPage
     private readonly TextBlock _state = Ui.Text("", 13, FontWeights.SemiBold);
     private readonly TextBlock _detail = Ui.Text("", 10.5, null, 0.5);
     private readonly StackPanel _values = new();
+    private readonly StackPanel _displays = new();
 
     public ColorPage(IslandContext ctx) : base(ctx)
     {
@@ -28,10 +30,14 @@ public sealed class ColorPage : IslandPage
 
         var right = new StackPanel { Margin = new Thickness(16, 0, 0, 0) };
         right.Children.Add(_values);
-        var note = Ui.Text("Right-click the colour icon in the bar to switch it without opening this page. The NVIDIA Control Panel's own sliders do not move.", 11, null, 0.45);
+        _displays.Margin = new Thickness(0, 10, 0, 0);
+        right.Children.Add(_displays);
+        var note = Ui.Text("Right-click the display icon in the bar to switch the colour without opening this page. The NVIDIA Control Panel's own sliders do not move.", 11, null, 0.45);
         note.TextWrapping = TextWrapping.Wrap;
-        note.Margin = new Thickness(2, 12, 0, 0);
+        note.Margin = new Thickness(2, 8, 0, 0);
         right.Children.Add(note);
+        // Windows reports a monitor going on or off from another thread, a moment after it is asked for.
+        Microsoft.Win32.SystemEvents.DisplaySettingsChanged += (_, _) => Dispatcher.BeginInvoke(Render);
 
         Children.Add(Ui.Columns((_tile, Ui.Px(150)), (right, Ui.Star)));
         ctx.DisplayColor.Changed += Render;
@@ -39,7 +45,7 @@ public sealed class ColorPage : IslandPage
     }
 
     public override string Id => "color";
-    public override string Title => "Display Colour";
+    public override string Title => "Display";
     public override string Glyph => Ui.GColor;
     public override Color Tint => Ctx.DisplayColor.IsOn ? Ui.Rose : Ui.Mint;
 
@@ -65,6 +71,29 @@ public sealed class ColorPage : IslandPage
         Row("Contrast", on ? $"{c.Contrast}%" : "50%");
         Row("Gamma", (on ? c.Gamma : 1).ToString("0.00"));
         Row("Digital vibrance", on ? $"{c.Vibrance}%" : "50%");
+
+        _displays.Children.Clear();
+        var heading = Ui.Text("DISPLAYS IN USE", 10, FontWeights.SemiBold, 0.45);
+        heading.Margin = new Thickness(2, 0, 0, 8);
+        _displays.Children.Add(heading);
+        var all = Services.DisplaySwitch.List();
+        foreach (var display in all)
+        {
+            var check = Ui.Icon(Ui.GCheck, 12);
+            check.Visibility = display.Active ? Visibility.Visible : Visibility.Hidden;
+            var name = Ui.Text(display.Name, 12.5, FontWeights.Medium, display.Active ? 0.9 : 0.45);
+            var row = new Pressable
+            {
+                Height = 40, CornerRadius = new CornerRadius(12), Padding = new Thickness(12, 0, 12, 0), Margin = new Thickness(0, 0, 0, 6),
+                Background = Ui.White(0.06),
+                Child = Ui.Columns((Ui.Icon(Ui.GSystem, 14, Colors.White, display.Active ? 0.7 : 0.35), Ui.Auto), (Ui.Spacer(10), Ui.Auto), (name, Ui.Star), (check, Ui.Auto)),
+            };
+            // The last screen still on stays on.
+            var only = display.Active && all.Count(d => d.Active) == 1;
+            row.ToolTip = only ? "The only display in use" : display.Active ? "Click to turn this display off" : "Click to turn this display on";
+            if (!only) row.Click += () => { Services.DisplaySwitch.SetActive(display, !display.Active); Render(); };
+            _displays.Children.Add(row);
+        }
     }
 
     private void Row(string name, string value)

@@ -220,7 +220,8 @@ public sealed class DisplayColorSettings
 {
     /// Null until the switch is first used; the display is left alone until then.
     public bool? On { get; set; }
-    /// Part of the monitor's hardware id (as in Device Manager, e.g. "GSM5B38") to pick a display. Empty = the primary display.
+    /// Part of the monitor's hardware id (as in Device Manager, e.g. "GSM5B38") to pick a display. Left empty, it is
+    /// filled in with the primary display's the first time the app runs.
     public string Monitor { get; set; } = "";
     /// Percentages as on the NVIDIA Control Panel's "Adjust desktop color settings" page.
     public int Brightness { get; set; } = 65;

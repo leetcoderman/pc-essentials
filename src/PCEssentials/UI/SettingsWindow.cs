@@ -207,7 +207,7 @@ public sealed partial class SettingsWindow : Window
 
     private static readonly (string Id, string Name)[] Sections =
     [
-        ("agents", "AI agents"), ("keepAwake", "Keep awake"), ("color", "Display colour"), ("music", "Now playing"), ("mixer", "Volume mixer"),
+        ("agents", "AI agents"), ("keepAwake", "Keep awake"), ("color", "Display"), ("music", "Now playing"), ("mixer", "Volume mixer"),
         ("calendar", "Calendar"), ("clipboard", "Clipboard"), ("scratchpad", "Scratchpad"), ("microphone", "Microphone"),
         ("system", "System monitor"),
     ];

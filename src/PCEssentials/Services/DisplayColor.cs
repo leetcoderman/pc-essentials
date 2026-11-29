@@ -43,6 +43,7 @@ public sealed class DisplayColor : IDisposable
         _reapply.Tick += (_, _) => { _reapply.Stop(); if (_settings.DisplayColor.On is not null) Apply(); };
         SystemEvents.DisplaySettingsChanged += OnDisplayChanged;
         SystemEvents.PowerModeChanged += OnPowerModeChanged;
+        Pin();
         // Until the switch has been used once, the display is left as it was found.
         if (_settings.DisplayColor.On is not null) Apply();
     }
@@ -67,9 +68,21 @@ public sealed class DisplayColor : IDisposable
         Changed?.Invoke();
     }
 
-    /// What to call the display the switch acts on, or null when it is not connected.
+    /// The name of the monitor the switch acts on, or null while it is off or unplugged.
     public string? TargetLabel =>
-        Target() is null ? null : _settings.DisplayColor.Monitor is { Length: > 0 } monitor ? "Monitor " + monitor : "Primary display";
+        Target() is { } gdi ? DisplaySwitch.List().FirstOrDefault(d => d.GdiName == gdi)?.Name ?? "Display" : null;
+
+    /// Settles on the monitor that is primary now, by its hardware id. Otherwise turning that monitor off would
+    /// hand the look to whichever one became primary in its place.
+    private void Pin()
+    {
+        if (_settings.DisplayColor.Monitor.Length > 0 || Target() is not { } name) return;
+        var monitor = new DisplayDevice { Size = Marshal.SizeOf<DisplayDevice>() };
+        // The id reads MONITOR, the model's id, a class id and an instance number, with backslashes between.
+        if (!EnumDisplayDevices(name, 0, ref monitor, 0) || monitor.Id.Split((char)92) is not { Length: > 1 } parts || parts[1].Length == 0) return;
+        _settings.DisplayColor.Monitor = parts[1];
+        _settings.Save();
+    }
 
     private void Apply()
     {

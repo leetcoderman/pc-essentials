@@ -168,6 +168,7 @@ public sealed class IslandWindow : Window
 
         ctx.Media.Changed += () => { if (!_open) UpdateCapsule(); };
         ctx.KeepAwake.Changed += () => { UpdateBarState(); if (!_open) UpdateCapsule(); };
+        ctx.DisplayColor.Changed += UpdateBarState;
         ctx.Clipboard.Changed += UpdateBarState;
         ctx.Agents.Updated += _ => Dispatcher.BeginInvoke(() => { UpdateBarState(); if (!_open) UpdateCapsule(); });
         ctx.Agents.Finished += f => Dispatcher.BeginInvoke(() => ShowAgentFinished(f));
@@ -548,6 +549,7 @@ public sealed class IslandWindow : Window
         {
             "agents" => new AgentsPage(_ctx),
             "keepAwake" => new KeepAwakePage(_ctx),
+            "color" => new ColorPage(_ctx),
             "music" => new MusicPage(_ctx),
             "mixer" => new MixerPage(_ctx),
             "calendar" => new CalendarPage(_ctx),
@@ -604,6 +606,7 @@ public sealed class IslandWindow : Window
             var pageId = id;
             button.Click += () => ShowPage(pageId);
             if (id == "keepAwake") button.RightClick += _ctx.KeepAwake.Toggle;
+            if (id == "color") button.RightClick += _ctx.DisplayColor.Toggle;
             if (id == "microphone") button.RightClick += () => { _ctx.Audio.ToggleMic(); UpdateBarState(); };
             _barItems[id] = (button, glyph, label, badge, dot);
             _bar.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
@@ -659,6 +662,10 @@ public sealed class IslandWindow : Window
                     item.Glyph.Text = _ctx.KeepAwake.IsActive ? Ui.GEye : Ui.GCoffee;
                     item.Glyph.Foreground = Ui.B(_ctx.KeepAwake.IsActive ? Ui.AwakeOn : Ui.Amber);
                     item.Dot.Visibility = _ctx.KeepAwake.IsActive ? Visibility.Visible : Visibility.Collapsed;
+                    break;
+                case "color":
+                    item.Glyph.Foreground = Ui.B(page.Tint);
+                    item.Dot.Visibility = _ctx.DisplayColor.IsOn ? Visibility.Visible : Visibility.Collapsed;
                     break;
                 case "microphone":
                     var muted = _ctx.Audio.InputMuted;

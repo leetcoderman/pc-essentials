@@ -15,6 +15,7 @@ public sealed class IslandContext
     public required MediaService Media { get; init; }
     public required AudioService Audio { get; init; }
     public required KeepAwake KeepAwake { get; init; }
+    public required DisplayColor DisplayColor { get; init; }
     public required ClipboardHistory Clipboard { get; init; }
     public required Scratchpad Scratchpad { get; init; }
     public required CalendarService Calendar { get; init; }

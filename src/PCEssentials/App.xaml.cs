@@ -31,6 +31,7 @@ public partial class App : System.Windows.Application
     private SettingsWindow? _settingsWindow;
     private ScreenshotService? _shots;
     private ShakeToFindService? _shake;
+    private DisplayColor _displayColor = null!;
     private LauncherService? _launcher;
     private LauncherWindow? _launcherWindow;
     private string? _balloonPath;
@@ -122,6 +123,7 @@ public partial class App : System.Windows.Application
             Media = media,
             Audio = _audio,
             KeepAwake = new KeepAwake(),
+            DisplayColor = _displayColor = new DisplayColor(_settings),
             Clipboard = _clipboard,
             Scratchpad = new Scratchpad(),
             Calendar = Calendar,
@@ -142,6 +144,7 @@ public partial class App : System.Windows.Application
             new("Clipboard history", "Open the island's clipboard page", Ui.GClipboard, () => _island.Open("clipboard"), "clipboard"),
             new("Scratchpad", "Open the island's notes", Ui.GNote, () => _island.Open("scratchpad"), "notes", "scratchpad"),
             new("Keep awake", "Open the island's keep awake page", Ui.GCoffee, () => _island.Open("keepAwake"), "caffeine", "awake", "no sleep"),
+            new("Toggle display colour", "Switch the NVIDIA colour look on or off", Ui.GColor, _displayColor.Toggle, "nvidia", "vibrance", "color", "gamma", "brightness"),
             new("Volume mixer", "Open the island's mixer", Ui.GMixer, () => _island.Open("mixer"), "volume", "mixer"),
             new("AI agent limits", "Claude usage and limits", Ui.GRobot, () => _island.Open("agents"), "claude", "agents", "limits"),
         ]);
@@ -320,6 +323,7 @@ public partial class App : System.Windows.Application
             GameBlocker.Dispose();
             _hook.Dispose();
             _shake?.Dispose();
+            _displayColor?.Dispose();
             _clipboard.Dispose();
             _monitor.Dispose();
             _agents.Dispose();

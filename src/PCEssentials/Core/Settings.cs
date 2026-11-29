@@ -19,10 +19,12 @@ public sealed class TaskbarWidgetSettings
 public sealed class IslandSettings
 {
     public bool Enabled { get; set; } = true;
-    /// Section ids in display order. Known ids: agents, keepAwake, music, mixer, calendar,
+    /// Section ids in display order. Known ids: agents, keepAwake, color, music, mixer, calendar,
     /// clipboard, scratchpad, microphone, system.
     public List<string> Sections { get; set; } =
-        ["agents", "keepAwake", "music", "mixer", "calendar", "clipboard", "scratchpad", "microphone", "system"];
+        ["agents", "keepAwake", "color", "music", "mixer", "calendar", "clipboard", "scratchpad", "microphone", "system"];
+    /// Set once the display colour section has been added to sections saved before it existed.
+    public bool ColorSectionApplied { get; set; }
     public bool HideInFullscreen { get; set; } = true;
     /// Where the island sits: "taskbar" (on the taskbar, right of the Widgets button, opening upward)
     /// or "top" (top centre of the screen, opening downward). Settings saved without it get "taskbar".
@@ -212,8 +214,24 @@ public sealed class AgentSettings
     public List<string> SeatOrder { get; set; } = [];
 }
 
+/// The NVIDIA colour look the island's display colour switch turns on. Off is the driver's defaults:
+/// brightness and contrast 50%, gamma 1.00, digital vibrance 50%.
+public sealed class DisplayColorSettings
+{
+    /// Null until the switch is first used; the display is left alone until then.
+    public bool? On { get; set; }
+    /// Part of the monitor's hardware id (as in Device Manager, e.g. "GSM5B38") to pick a display. Empty = the primary display.
+    public string Monitor { get; set; } = "";
+    /// Percentages as on the NVIDIA Control Panel's "Adjust desktop color settings" page.
+    public int Brightness { get; set; } = 65;
+    public int Contrast { get; set; } = 62;
+    public double Gamma { get; set; } = 1.12;
+    public int Vibrance { get; set; } = 100;
+}
+
 public sealed class AppSettings
 {
+    public DisplayColorSettings DisplayColor { get; set; } = new();
     public AgentSettings Agents { get; set; } = new();
     public ScreenshotSettings Screenshot { get; set; } = new();
     public TaskbarWidgetSettings TaskbarWidget { get; set; } = new();
@@ -250,6 +268,12 @@ public sealed class AppSettings
                 {
                     loaded.Island.OpenOnHover = true;
                     loaded.Island.HoverDefaultApplied = true;
+                }
+                if (!loaded.Island.ColorSectionApplied)
+                {
+                    if (!loaded.Island.Sections.Contains("color"))
+                        loaded.Island.Sections.Insert(loaded.Island.Sections.IndexOf("keepAwake") + 1, "color");
+                    loaded.Island.ColorSectionApplied = true;
                 }
                 loaded.Snap.ApplyEightyTwenty();
                 return loaded;

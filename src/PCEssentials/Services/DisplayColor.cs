@@ -72,25 +72,53 @@ public sealed class DisplayColor : IDisposable
     public string? TargetLabel =>
         Target() is { } gdi ? DisplaySwitch.List().FirstOrDefault(d => d.GdiName == gdi)?.Name ?? "Display" : null;
 
+    /// The GDI name of the monitor the switch acts on, or null while it is off or unplugged.
+    public string? TargetGdiName => Available ? Target() : null;
+
+    /// Moves the switch to another monitor, by its GDI name. The one it leaves goes back to the driver's defaults.
+    public void SetTarget(string gdiName)
+    {
+        if (!Available || MonitorId(gdiName) is not { } id) return;
+        var c = _settings.DisplayColor;
+        var old = Target();
+        if (old == gdiName) return;
+        // Before the switch has ever been used, a display already showing the look counts as on; that carries over.
+        var on = IsOn;
+        if (old is not null && on) Apply(old, false);
+        c.Monitor = id;
+        if (c.On is not null || on) c.On = on;
+        _settings.Save();
+        if (c.On is not null) Apply();
+        Changed?.Invoke();
+    }
+
     /// Settles on the monitor that is primary now, by its hardware id. Otherwise turning that monitor off would
     /// hand the look to whichever one became primary in its place.
     private void Pin()
     {
-        if (_settings.DisplayColor.Monitor.Length > 0 || Target() is not { } name) return;
+        if (_settings.DisplayColor.Monitor.Length > 0 || Target() is not { } name || MonitorId(name) is not { } id) return;
+        _settings.DisplayColor.Monitor = id;
+        _settings.Save();
+    }
+
+    /// The model id ("GSM5B38") of the monitor on a display.
+    private static string? MonitorId(string gdiName)
+    {
         var monitor = new DisplayDevice { Size = Marshal.SizeOf<DisplayDevice>() };
         // The id reads MONITOR, the model's id, a class id and an instance number, with backslashes between.
-        if (!EnumDisplayDevices(name, 0, ref monitor, 0) || monitor.Id.Split((char)92) is not { Length: > 1 } parts || parts[1].Length == 0) return;
-        _settings.DisplayColor.Monitor = parts[1];
-        _settings.Save();
+        return EnumDisplayDevices(gdiName, 0, ref monitor, 0) && monitor.Id.Split((char)92) is { Length: > 1 } parts && parts[1].Length > 0 ? parts[1] : null;
     }
 
     private void Apply()
     {
+        if (Target() is { } name) Apply(name, _settings.DisplayColor.On == true);
+    }
+
+    private void Apply(string name, bool on)
+    {
         try
         {
-            if (Target() is not { } name) return;
             var c = _settings.DisplayColor;
-            var on = c.On == true;
             if (_displayId!(name, out var id) != 0) return;
             var ramp = on ? DisplayColorCurve.Ramp(c.Brightness, c.Contrast, c.Gamma) : DisplayColorCurve.Ramp(50, 50, 1);
             // NV_GAMMA_CORRECTION_EX: the version, 1024 RGB triples, then a field the driver wants set to 1.

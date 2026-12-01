@@ -32,7 +32,7 @@ public sealed class ColorPage : IslandPage
         right.Children.Add(_values);
         _displays.Margin = new Thickness(0, 10, 0, 0);
         right.Children.Add(_displays);
-        var note = Ui.Text("Right-click the display icon in the bar to switch the colour without opening this page. The NVIDIA Control Panel's own sliders do not move.", 11, null, 0.45);
+        var note = Ui.Text("The palette on a display picks the one the colour switch acts on. Right-click the display icon in the bar to switch the colour without opening this page. The NVIDIA Control Panel's own sliders do not move.", 11, null, 0.45);
         note.TextWrapping = TextWrapping.Wrap;
         note.Margin = new Thickness(2, 8, 0, 0);
         right.Children.Add(note);
@@ -77,16 +77,28 @@ public sealed class ColorPage : IslandPage
         heading.Margin = new Thickness(2, 0, 0, 8);
         _displays.Children.Add(heading);
         var all = Services.DisplaySwitch.List();
+        var target = d.TargetGdiName;
         foreach (var display in all)
         {
             var check = Ui.Icon(Ui.GCheck, 12);
             check.Visibility = display.Active ? Visibility.Visible : Visibility.Hidden;
             var name = Ui.Text(display.Name, 12.5, FontWeights.Medium, display.Active ? 0.9 : 0.45);
+            // The palette marks the display the colour switch acts on; on another display it moves the switch there.
+            var isTarget = display.Active && display.GdiName.Length > 0 && display.GdiName == target;
+            var pick = new Pressable
+            {
+                Width = 30, Height = 30, CornerRadius = new CornerRadius(9), Margin = new Thickness(0, 0, 8, 0),
+                Background = isTarget ? Ui.B(tint, 0.2) : Brushes.Transparent,
+                Child = Ui.Icon(Ui.GColor, 14, isTarget ? tint : Colors.White, isTarget ? 1 : 0.4),
+                ToolTip = isTarget ? "The colour switch acts on this display" : "Click to move the colour switch to this display",
+                Visibility = d.Available && display.Active && display.GdiName.Length > 0 ? Visibility.Visible : Visibility.Collapsed,
+            };
+            if (!isTarget) pick.Click += () => d.SetTarget(display.GdiName);
             var row = new Pressable
             {
                 Height = 40, CornerRadius = new CornerRadius(12), Padding = new Thickness(12, 0, 12, 0), Margin = new Thickness(0, 0, 0, 6),
                 Background = Ui.White(0.06),
-                Child = Ui.Columns((Ui.Icon(Ui.GSystem, 14, Colors.White, display.Active ? 0.7 : 0.35), Ui.Auto), (Ui.Spacer(10), Ui.Auto), (name, Ui.Star), (check, Ui.Auto)),
+                Child = Ui.Columns((Ui.Icon(Ui.GSystem, 14, Colors.White, display.Active ? 0.7 : 0.35), Ui.Auto), (Ui.Spacer(10), Ui.Auto), (name, Ui.Star), (pick, Ui.Auto), (check, Ui.Auto)),
             };
             // The last screen still on stays on.
             var only = display.Active && all.Count(d => d.Active) == 1;

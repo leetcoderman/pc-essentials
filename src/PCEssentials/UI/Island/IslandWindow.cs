@@ -169,6 +169,7 @@ public sealed class IslandWindow : Window
         ctx.Media.Changed += () => { if (!_open) UpdateCapsule(); };
         ctx.KeepAwake.Changed += () => { UpdateBarState(); if (!_open) UpdateCapsule(); };
         ctx.DisplayColor.Changed += UpdateBarState;
+        ctx.MemoryCleaner.Changed += UpdateBarState;
         ctx.Clipboard.Changed += UpdateBarState;
         ctx.Agents.Updated += _ => Dispatcher.BeginInvoke(() => { UpdateBarState(); if (!_open) UpdateCapsule(); });
         ctx.Agents.Finished += f => Dispatcher.BeginInvoke(() => ShowAgentFinished(f));
@@ -556,6 +557,7 @@ public sealed class IslandWindow : Window
             "clipboard" => new ClipboardPage(_ctx),
             "scratchpad" => new ScratchpadPage(_ctx),
             "microphone" => new MicrophonePage(_ctx),
+            "memory" => new MemoryPage(_ctx),
             "system" => new SystemPage(_ctx),
             _ => null,
         };
@@ -666,6 +668,10 @@ public sealed class IslandWindow : Window
                 case "color":
                     item.Glyph.Foreground = Ui.B(page.Tint);
                     item.Dot.Visibility = _ctx.DisplayColor.IsOn ? Visibility.Visible : Visibility.Collapsed;
+                    break;
+                case "memory":
+                    item.Glyph.Foreground = Ui.B(page.Tint);
+                    item.Dot.Visibility = _ctx.MemoryCleaner.IsCleaning ? Visibility.Visible : Visibility.Collapsed;
                     break;
                 case "microphone":
                     var muted = _ctx.Audio.InputMuted;
@@ -797,6 +803,13 @@ public sealed class IslandWindow : Window
         _notice = (glyph, tint, title, detail, level, DateTime.Now + duration);
         if (!IsVisible && !(OnTaskbar && _taskbarHidden)) Show();
         UpdateCapsule();
+    }
+
+    /// A short message in the closed island, for the app's own announcements (a finished memory clean).
+    public void Notify(string glyph, Color tint, string title, string? detail, bool sound)
+    {
+        ShowNotice(glyph, tint, title, detail, null, TimeSpan.FromSeconds(4));
+        if (sound) System.Media.SystemSounds.Asterisk.Play();
     }
 
     private void ShowAgentFinished(AgentFinished f)

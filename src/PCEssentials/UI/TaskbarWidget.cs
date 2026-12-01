@@ -144,18 +144,22 @@ public sealed class TaskbarWidget : Window
     {
         var f = _settings.UseFahrenheit;
         var normal = Ui.B(_light ? Colors.Black : Colors.White, 0.95);
-        void Set(string key, string text, bool hot)
+        void Set(string key, string text, bool hot, Brush? color = null)
         {
             if (!_values.TryGetValue(key, out var tb)) return;
             tb.Text = text;
             // Red when something runs hot or busy.
-            tb.Foreground = hot ? Ui.B(Ui.Red) : normal;
+            tb.Foreground = color ?? (hot ? Ui.B(Ui.Red) : normal);
         }
+        // RAM follows the memory cleaner's warning and danger levels and colours, unless that is switched off.
+        var mem = _settings.MemoryCleaner;
+        var level = Services.Memory.MemoryCleanPolicy.Level(s.RamLoad, mem.WarningLevel, mem.DangerLevel);
+        var ramColor = mem.ColorTaskbarReadout && level != Services.Memory.MemoryLevel.Normal ? Ui.B(Ui.MemoryColor(mem, s.RamLoad, Ui.Red)) : null;
         Set("cpu.top", Short(s.CpuTemp, f), s.CpuTemp >= 85);
         Set("cpu.bottom", Format.Percent(s.CpuLoad), s.CpuLoad >= 90);
         Set("gpu.top", Short(s.GpuTemp, f), s.GpuTemp >= 83);
         Set("gpu.bottom", Format.Percent(s.GpuLoad), s.GpuLoad >= 95);
-        Set("ram.top", Format.Percent(s.RamLoad), s.RamLoad >= 90);
+        Set("ram.top", Format.Percent(s.RamLoad), !mem.ColorTaskbarReadout && s.RamLoad >= 90, ramColor);
         Set("ram.bottom", $"{s.RamUsedGb:0.0}G", false);
         Set("net.top", ShortSpeed(s.NetUpBps), false);
         Set("net.bottom", ShortSpeed(s.NetDownBps), false);

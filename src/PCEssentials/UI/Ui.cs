@@ -41,6 +41,22 @@ public static class Ui
 
     public static SolidColorBrush White(double opacity) => B(Colors.White, opacity);
 
+    /// A colour typed into settings ("#FF8040"), or the fallback when it doesn't parse.
+    public static Color ColorOr(string? hex, Color fallback)
+    {
+        try { return string.IsNullOrWhiteSpace(hex) ? fallback : C(hex.Trim()); }
+        catch (FormatException) { return fallback; }
+    }
+
+    /// The colour for physical memory at this usage: the settings' warning or danger colour, or the normal one.
+    public static Color MemoryColor(Core.MemoryCleanerSettings m, double usedPercent, Color normal) =>
+        Services.Memory.MemoryCleanPolicy.Level(usedPercent, m.WarningLevel, m.DangerLevel) switch
+        {
+            Services.Memory.MemoryLevel.Danger => ColorOr(m.DangerColor, Red),
+            Services.Memory.MemoryLevel.Warning => ColorOr(m.WarningColor, Orange),
+            _ => normal,
+        };
+
     public static TextBlock Text(string text, double size = 12, FontWeight? weight = null, double opacity = 0.9,
         Color? color = null, bool mono = false)
     {

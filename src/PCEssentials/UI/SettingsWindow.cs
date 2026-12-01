@@ -37,6 +37,7 @@ public sealed partial class SettingsWindow : Window
         tabs.Items.Add(Tab("Screenshots", ScreenshotsTab()));
         tabs.Items.Add(Tab("Mouse", MouseTab()));
         tabs.Items.Add(Tab("Spotlight", LauncherTab()));
+        tabs.Items.Add(Tab("Memory", MemoryTab()));
         Content = tabs;
         Closed += (_, _) => _hook.Recorder = null;
     }
@@ -209,7 +210,7 @@ public sealed partial class SettingsWindow : Window
     [
         ("agents", "AI agents"), ("keepAwake", "Keep awake"), ("color", "Display"), ("music", "Now playing"), ("mixer", "Volume mixer"),
         ("calendar", "Calendar"), ("clipboard", "Clipboard"), ("scratchpad", "Scratchpad"), ("microphone", "Microphone"),
-        ("system", "System monitor"),
+        ("memory", "Memory cleaner"), ("system", "System monitor"),
     ];
 
     private UIElement Island()

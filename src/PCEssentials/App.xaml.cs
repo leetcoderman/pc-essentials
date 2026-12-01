@@ -5,6 +5,7 @@ using PCEssentials.Services;
 using PCEssentials.Services.Agents;
 using PCEssentials.Services.GameMode;
 using PCEssentials.Services.Launcher;
+using PCEssentials.Services.Memory;
 using PCEssentials.Services.Screenshot;
 using PCEssentials.Services.ShakeToFind;
 using PCEssentials.UI;
@@ -32,6 +33,7 @@ public partial class App : System.Windows.Application
     private ScreenshotService? _shots;
     private ShakeToFindService? _shake;
     private DisplayColor _displayColor = null!;
+    private MemoryCleaner _cleaner = null!;
     private LauncherService? _launcher;
     private LauncherWindow? _launcherWindow;
     private string? _balloonPath;
@@ -101,6 +103,9 @@ public partial class App : System.Windows.Application
         _settings = AppSettings.Load();
         Core.Startup.KeepPathCurrent(HardwareMonitor.IsAdmin);
         _monitor = new HardwareMonitor();
+        _cleaner = new MemoryCleaner(_settings, _monitor);
+        _cleaner.Cleaned += ShowMemoryCleaned;
+        _cleaner.NeedsAdmin += () => Announce(Ui.GMemory, Ui.Orange, "Memory cleaner", "Needs administrator rights", false);
         _agents = new AgentUsageService(_settings);
         _audio = new AudioService();
         _clipboard = new ClipboardHistory(_settings);
@@ -123,6 +128,7 @@ public partial class App : System.Windows.Application
             Media = media,
             Audio = _audio,
             KeepAwake = new KeepAwake(),
+            MemoryCleaner = _cleaner,
             DisplayColor = _displayColor = new DisplayColor(_settings),
             Clipboard = _clipboard,
             Scratchpad = new Scratchpad(),
@@ -144,6 +150,7 @@ public partial class App : System.Windows.Application
             new("Clipboard history", "Open the island's clipboard page", Ui.GClipboard, () => _island.Open("clipboard"), "clipboard"),
             new("Scratchpad", "Open the island's notes", Ui.GNote, () => _island.Open("scratchpad"), "notes", "scratchpad"),
             new("Keep awake", "Open the island's keep awake page", Ui.GCoffee, () => _island.Open("keepAwake"), "caffeine", "awake", "no sleep"),
+            new("Clean memory", "Free physical memory now", Ui.GMemory, CleanMemoryFromMenu, "ram", "memory", "mem reduct", "free"),
             new("Toggle display colour", "Switch the NVIDIA colour look on or off", Ui.GColor, _displayColor.Toggle, "nvidia", "vibrance", "color", "gamma", "brightness"),
             new("Volume mixer", "Open the island's mixer", Ui.GMixer, () => _island.Open("mixer"), "volume", "mixer"),
             new("AI agent limits", "Claude usage and limits", Ui.GRobot, () => _island.Open("agents"), "claude", "agents", "limits"),
@@ -172,6 +179,8 @@ public partial class App : System.Windows.Application
             _hook.Bind(pause, GameBlocker.TogglePause);
         if (_settings.Launcher.Enabled && Hotkey.TryParse(_settings.Launcher.Hotkey, out var search))
             _hook.Bind(search, ToggleLauncher, LauncherShortcutApplies);
+        if (_settings.MemoryCleaner.HotkeyEnabled && Hotkey.TryParse(_settings.MemoryCleaner.Hotkey, out var clean))
+            _hook.Bind(clean, () => _cleaner.Clean(CleanSource.Hotkey));
         if (!_settings.Snap.Enabled) return;
         foreach (var (action, text) in _settings.Snap.Hotkeys)
         {
@@ -193,6 +202,34 @@ public partial class App : System.Windows.Application
         if (GameBlocker.IsBlocking && _launcherWindow is not { IsVisible: true }) return;
         _launcherWindow ??= new LauncherWindow(_launcher);
         _launcherWindow.Toggle();
+    }
+
+    /// A clean asked for from the tray menu or Spotlight: asks first unless that is switched off in Settings.
+    private void CleanMemoryFromMenu()
+    {
+        if (MemoryCleaner.CanClean && _settings.MemoryCleaner.ConfirmBeforeCleaning)
+        {
+            var areas = string.Join(Environment.NewLine, MemoryRegions.Names(_cleaner.Selected));
+            if (MessageBox.Show($"Are you sure you want to clean the memory?{Environment.NewLine}{Environment.NewLine}{areas}", "PC Essentials",
+                    MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes) return;
+        }
+        _cleaner.Clean(CleanSource.Manual);
+    }
+
+    /// What a clean freed, in the closed island or as a tray notification. A clean started on the island's own
+    /// page shows its result there instead.
+    private void ShowMemoryCleaned(MemoryCleanResult result)
+    {
+        if (!_settings.MemoryCleaner.ShowResults) return;
+        var detail = $"Freed {Format.Bytes(result.FreedBytes)}" + (result.Failures.Count > 0 ? $" · {result.Failures.Count} refused" : "");
+        Announce(Ui.GMemory, Ui.Purple, "Memory cleaned", detail, _settings.MemoryCleaner.NotificationSound);
+    }
+
+    /// Shows a short message in the closed island, or as a tray notification when the island can't show it.
+    private void Announce(string glyph, System.Windows.Media.Color tint, string title, string detail, bool sound)
+    {
+        if (_island is not null && _settings.Island.Enabled && _island.CanShowNotices) _island.Notify(glyph, tint, title, detail, sound);
+        else _tray?.ShowBalloonTip(2500, title, detail, Forms.ToolTipIcon.None);
     }
 
     /// Opens the screenshot overlay once a menu or the island that asked for it has gone from the screen.
@@ -239,6 +276,7 @@ public partial class App : System.Windows.Application
         menu.Items.Add("Spotlight…", null, (_, _) => Dispatcher.BeginInvoke(ToggleLauncher, DispatcherPriority.Background));
         menu.Items.Add("Settings…", null, (_, _) => OpenSettings());
         menu.Items.Add("Take a screenshot", null, (_, _) => TakeScreenshotSoon());
+        menu.Items.Add("Clean memory", null, (_, _) => Dispatcher.BeginInvoke(CleanMemoryFromMenu, DispatcherPriority.Background));
         menu.Items.Add(new Forms.ToolStripSeparator());
         var widgetItem = new Forms.ToolStripMenuItem("Taskbar readouts") { Checked = _settings.TaskbarWidget.Enabled, CheckOnClick = true };
         widgetItem.CheckedChanged += (_, _) => { _settings.TaskbarWidget.Enabled = widgetItem.Checked; _settings.NotifyChanged(); };
@@ -254,7 +292,7 @@ public partial class App : System.Windows.Application
         menu.Items.Add(gameItem);
         menu.Items.Add(new Forms.ToolStripSeparator());
         if (!HardwareMonitor.IsAdmin)
-            menu.Items.Add("Restart as administrator (CPU temps)", null, (_, _) => { if (Core.Startup.RestartAsAdmin()) Quit(); });
+            menu.Items.Add("Restart as administrator (CPU temps, memory cleaning)", null, (_, _) => { if (Core.Startup.RestartAsAdmin()) Quit(); });
         menu.Items.Add("Quit PC Essentials", null, (_, _) => Quit());
         _tray.ContextMenuStrip = menu;
     }
@@ -324,6 +362,7 @@ public partial class App : System.Windows.Application
             _hook.Dispose();
             _shake?.Dispose();
             _displayColor?.Dispose();
+            _cleaner.Dispose();
             _clipboard.Dispose();
             _monitor.Dispose();
             _agents.Dispose();

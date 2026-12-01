@@ -39,7 +39,21 @@ public sealed class ColorPage : IslandPage
         // Windows reports a monitor going on or off from another thread, a moment after it is asked for.
         Microsoft.Win32.SystemEvents.DisplaySettingsChanged += (_, _) => Dispatcher.BeginInvoke(Render);
 
-        Children.Add(Ui.Columns((_tile, Ui.Px(150)), (right, Ui.Star)));
+        var panelLabel = Ui.Text("NVIDIA Control Panel", 11.5, FontWeights.Medium, 0.8);
+        panelLabel.HorizontalAlignment = HorizontalAlignment.Center;
+        panelLabel.VerticalAlignment = VerticalAlignment.Center;
+        var panel = new Pressable
+        {
+            Height = 36, CornerRadius = new CornerRadius(12), Margin = new Thickness(0, 8, 0, 0), Background = Ui.White(0.06),
+            Child = panelLabel, ToolTip = "Open the NVIDIA Control Panel",
+            Visibility = ctx.DisplayColor.Available ? Visibility.Visible : Visibility.Collapsed,
+        };
+        panel.Click += OpenNvidiaControlPanel;
+        var left = new StackPanel { VerticalAlignment = VerticalAlignment.Top };
+        left.Children.Add(_tile);
+        left.Children.Add(panel);
+
+        Children.Add(Ui.Columns((left, Ui.Px(150)), (right, Ui.Star)));
         ctx.DisplayColor.Changed += Render;
         Render();
     }
@@ -106,6 +120,20 @@ public sealed class ColorPage : IslandPage
             if (!only) row.Click += () => { Services.DisplaySwitch.SetActive(display, !display.Active); Render(); };
             _displays.Children.Add(row);
         }
+    }
+
+    /// The panel is a Store app on current drivers; older ones install it as a program instead.
+    private static void OpenNvidiaControlPanel()
+    {
+        try
+        {
+            var classic = System.IO.Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), "NVIDIA Corporation", "Control Panel Client", "nvcplui.exe");
+            if (System.IO.File.Exists(classic))
+                System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(classic) { UseShellExecute = true });
+            else
+                System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("explorer.exe", @"shell:AppsFolder\NVIDIACorp.NVIDIAControlPanel_56jybvy8sckqj!NVIDIACorp.NVIDIAControlPanel") { UseShellExecute = false });
+        }
+        catch (Exception ex) { Core.Log.Error("nvidia control panel", ex); }
     }
 
     private void Row(string name, string value)

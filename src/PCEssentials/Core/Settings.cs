@@ -336,7 +336,10 @@ public sealed class AppSettings
             }
         }
         catch (Exception ex) { Log.Error("settings load", ex); }
-        return new AppSettings();
+        // Fresh settings already list the memory section; marking it applied keeps a later removal from being undone.
+        var fresh = new AppSettings();
+        fresh.Island.ApplyMemorySection();
+        return fresh;
     }
 
     public void Save()

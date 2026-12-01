@@ -216,8 +216,7 @@ public partial class App : System.Windows.Application
         _cleaner.Clean(CleanSource.Manual);
     }
 
-    /// What a clean freed, in the closed island or as a tray notification. A clean started on the island's own
-    /// page shows its result there instead.
+    /// What a clean freed, in the closed island or as a tray notification. The island's Memory page shows it too.
     private void ShowMemoryCleaned(MemoryCleanResult result)
     {
         if (!_settings.MemoryCleaner.ShowResults) return;

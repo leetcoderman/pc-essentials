@@ -6,7 +6,8 @@ using PCEssentials.Services;
 
 namespace PCEssentials.UI;
 
-/// Settings: General, Taskbar readouts, Island, Window snapping, Clipboard and Games (SettingsWindow.Games.cs).
+/// Settings: General, Taskbar readouts, Island, Window snapping, Clipboard, Games (SettingsWindow.Games.cs)
+/// and Memory (SettingsWindow.Memory.cs).
 public sealed partial class SettingsWindow : Window
 {
     private readonly AppSettings _s;

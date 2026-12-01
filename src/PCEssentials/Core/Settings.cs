@@ -20,11 +20,24 @@ public sealed class IslandSettings
 {
     public bool Enabled { get; set; } = true;
     /// Section ids in display order. Known ids: agents, keepAwake, color, music, mixer, calendar,
-    /// clipboard, scratchpad, microphone, system.
+    /// clipboard, scratchpad, microphone, memory, system.
     public List<string> Sections { get; set; } =
-        ["agents", "keepAwake", "color", "music", "mixer", "calendar", "clipboard", "scratchpad", "microphone", "system"];
+        ["agents", "keepAwake", "color", "music", "mixer", "calendar", "clipboard", "scratchpad", "microphone", "memory", "system"];
     /// Set once the display colour section has been added to sections saved before it existed.
     public bool ColorSectionApplied { get; set; }
+    /// Set once the memory cleaner section has been added to sections saved before it existed.
+    public bool MemorySectionApplied { get; set; }
+
+    /// Adds the memory cleaner to sections saved before it existed, just before the system monitor. Done once,
+    /// so taking the section off later sticks.
+    public void ApplyMemorySection()
+    {
+        if (MemorySectionApplied) return;
+        MemorySectionApplied = true;
+        if (Sections.Contains("memory")) return;
+        var system = Sections.IndexOf("system");
+        Sections.Insert(system < 0 ? Sections.Count : system, "memory");
+    }
     public bool HideInFullscreen { get; set; } = true;
     /// Where the island sits: "taskbar" (on the taskbar, right of the Widgets button, opening upward)
     /// or "top" (top centre of the screen, opening downward). Settings saved without it get "taskbar".
@@ -235,8 +248,44 @@ public sealed class DisplayColorSettings
     public int Vibrance { get; set; } = 100;
 }
 
+/// The island's memory cleaner. The options and their defaults are Mem Reduct 3.5.2's.
+public sealed class MemoryCleanerSettings
+{
+    /// Ids of the areas a clean covers; see MemoryRegions.All. The standby list and the modified page list are
+    /// left out by default because emptying them can freeze the PC for up to a minute.
+    public List<string> Regions { get; set; } =
+        ["workingSet", "systemFileCache", "standbyListLowPriority", "modifiedFileCache", "registryCache", "combineMemoryLists"];
+    /// Cleans when physical memory in use reaches the percentage.
+    public bool AutoCleanAbove { get; set; }
+    public int AutoCleanAbovePercent { get; set; } = 90;
+    /// Cleans every so many minutes (1 to 1440).
+    public bool AutoCleanEvery { get; set; }
+    public int AutoCleanEveryMinutes { get; set; } = 30;
+    /// Lets automatic cleans empty the standby list and the modified page list too, when they are ticked.
+    public bool AutoCleanFreezingRegions { get; set; }
+    public bool HotkeyEnabled { get; set; }
+    public string Hotkey { get; set; } = "Ctrl+F1";
+    /// Asks before a clean started from the island's button or the tray menu. Shortcut and automatic cleans never ask.
+    public bool ConfirmBeforeCleaning { get; set; } = true;
+    /// Asks before the standby list or the modified page list is switched on.
+    public bool WarnBeforeFreezingRegions { get; set; } = true;
+    /// Physical memory in use, in percent, from which the readings take the warning and danger colours.
+    public int WarningLevel { get; set; } = 70;
+    public int DangerLevel { get; set; } = 90;
+    public string WarningColor { get; set; } = "#FF8040";
+    public string DangerColor { get; set; } = "#EC1C24";
+    /// Colours the taskbar's RAM percentage at the two levels as well. Off, it turns red at 90% as before.
+    public bool ColorTaskbarReadout { get; set; } = true;
+    /// Shows how much each clean freed, in the closed island or as a tray notification.
+    public bool ShowResults { get; set; } = true;
+    public bool NotificationSound { get; set; } = true;
+    /// Writes each clean's result to pc-essentials.log.
+    public bool LogResults { get; set; }
+}
+
 public sealed class AppSettings
 {
+    public MemoryCleanerSettings MemoryCleaner { get; set; } = new();
     public DisplayColorSettings DisplayColor { get; set; } = new();
     public AgentSettings Agents { get; set; } = new();
     public ScreenshotSettings Screenshot { get; set; } = new();
@@ -281,6 +330,7 @@ public sealed class AppSettings
                         loaded.Island.Sections.Insert(loaded.Island.Sections.IndexOf("keepAwake") + 1, "color");
                     loaded.Island.ColorSectionApplied = true;
                 }
+                loaded.Island.ApplyMemorySection();
                 loaded.Snap.ApplyQuarters();
                 return loaded;
             }

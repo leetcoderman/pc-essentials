@@ -25,6 +25,11 @@
     <Compile Include="..\..\src\PCEssentials\Core\HotkeyMatcher.cs" Link="Core\HotkeyMatcher.cs" />
     <Compile Include="..\..\src\PCEssentials\Services\Launcher\FuzzyMatcher.cs" Link="Launcher\FuzzyMatcher.cs" />
     <Compile Include="..\..\src\PCEssentials\Services\Launcher\Calculator.cs" Link="Launcher\Calculator.cs" />
+    <Compile Include="..\..\src\PCEssentials\Services\Memory\MemoryRegions.cs" Link="Memory\MemoryRegions.cs" />
+    <Compile Include="..\..\src\PCEssentials\Services\Memory\MemoryCleanPolicy.cs" Link="Memory\MemoryCleanPolicy.cs" />
+    <!-- The settings classes are plain data. Log.cs comes along because AppSettings.Load and Save log errors; the tests call neither. -->
+    <Compile Include="..\..\src\PCEssentials\Core\Settings.cs" Link="Core\Settings.cs" />
+    <Compile Include="..\..\src\PCEssentials\Core\Log.cs" Link="Core\Log.cs" />
   </ItemGroup>
 
   <!-- The price list the app embeds, so the tests price against what ships. -->

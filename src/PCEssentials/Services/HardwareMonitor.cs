@@ -18,6 +18,8 @@ public sealed record HardwareSnapshot
     public double RamUsedGb { get; init; }
     public double RamTotalGb { get; init; }
     public double RamLoad => RamTotalGb > 0 ? RamUsedGb / RamTotalGb * 100 : 0;
+    /// Page file and system cache usage in bytes, for the memory cleaner's page.
+    public Memory.MemoryUsage MemoryUsage { get; init; }
     /// Bytes per second across all active physical adapters.
     public double NetUpBps { get; init; }
     public double NetDownBps { get; init; }
@@ -209,6 +211,7 @@ public sealed class HardwareMonitor : IDisposable
             CpuName = cpuName,
             GpuName = gpuName,
             CpuTempNeedsAdmin = cpuTemp is null,
+            MemoryUsage = Memory.MemoryNative.ReadUsage(),
         };
     }
 

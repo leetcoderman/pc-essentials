@@ -4,9 +4,32 @@ A PowerToys-style tray utility for Windows. See [FEATURES.md](FEATURES.md) for t
 
 Build with the .NET 10 SDK: `dotnet build src/PCEssentials/PCEssentials.csproj`. Run the tests with `dotnet test tests/PCEssentials.Tests`.
 
-**What's in it:** a Dynamic Island on the taskbar (Claude usage and limits for every Claude Team seat, now playing, volume mixer, calendar, clipboard history, scratchpad, microphone, system monitor, keep awake), live CPU/GPU/RAM/network readouts beside the clock, Rectangle-style window snapping on Win shortcuts, a Lightshot-style screenshot tool, a Spotlight-style search box on Alt+Space (apps, files, windows, settings, calculator, web), shake-to-find cursor, and a game mode that blocks the Windows key in games.
+**What's in it:** a Dynamic Island on the taskbar (Claude usage and limits for every Claude Team seat, now playing, volume mixer, calendar, clipboard history, scratchpad, microphone, memory cleaner, system monitor, keep awake), live CPU/GPU/RAM/network readouts beside the clock, Rectangle-style window snapping on Win shortcuts, a Lightshot-style screenshot tool, a Spotlight-style search box on Alt+Space (apps, files, windows, settings, calculator, web), shake-to-find cursor, and a game mode that blocks the Windows key in games.
 
 **License:** GPL-3.0-or-later (see [LICENSE](LICENSE) and [NOTICE](NOTICE)). CPU temperatures use [LibreHardwareMonitor](https://github.com/LibreHardwareMonitor/LibreHardwareMonitor) and need administrator rights plus the PawnIO driver.
+
+## Memory cleaner
+
+The island's **Memory** page shows physical memory, page file and system cache usage, and a **Clean memory** button that frees RAM the way [Mem Reduct](https://github.com/henrypp/memreduct) does. The line beside the button says how much the last clean freed.
+
+**What a clean covers.** Each area has its own tick, on the page and in Settings → Memory:
+- On by default: working set, system file cache, standby list (without priority), modified file cache, registry cache, combine memory lists.
+- Off by default: **standby list** and **modified page list**. Emptying them can freeze the PC for up to a minute, so switching them on asks first, and automatic cleaning skips them unless you allow it.
+
+The arrow next to the button cleans a single area once, ticked or not.
+
+**Ways to start a clean**
+- The island's button, the tray menu's "Clean memory" and Spotlight's "Clean memory". These ask "Are you sure?" first; turn that off in Settings.
+- A shortcut, off by default (`Ctrl+F1` when switched on). It never asks.
+- Automatically when physical memory in use reaches a percentage (default 90%), every so many minutes (default 30), or both. Both are off by default. After any clean, the usage limit waits 30 seconds before it can start another.
+
+**Settings → Memory** also has the warning and danger levels (70% and 90%) with their colours, which tint the Memory page, its icon and the taskbar's RAM percentage; the result notification and its sound; and logging each clean to `pc-essentials.log`.
+
+**How it works.** Cleaning calls `NtSetSystemInformation` (memory list commands, registry reconciliation, page combining), `SetSystemFileCacheSize` and `FlushFileBuffers` on each volume, after enabling `SeProfileSingleProcessPrivilege` and `SeIncreaseQuotaPrivilege`. It runs on a background thread. Usage figures come from the same once-a-second reading as the taskbar readouts.
+
+**Limits**
+- **Administrator rights are required.** Without them nothing is cleaned and automatic cleaning stays off; the Memory page and Settings → Memory show a **Restart as administrator** button. PC Essentials never elevates itself.
+- **Freed memory comes back.** Windows refills caches and apps page their memory back in as they need it, so the number drops for a while rather than for good.
 
 ## Game mode: block the Windows key in games
 

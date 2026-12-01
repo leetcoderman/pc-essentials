@@ -7,3 +7,7 @@ licensed under GPL-3.0-or-later. PC Essentials is distributed under the same lic
 The code that hides Windows' own volume pop-up (src/PCEssentials/Services/NativeOsd.cs) is derived from
 FluentFlyout (https://github.com/unchihugo/FluentFlyout), licensed under GPL-3.0-or-later, which in turn
 derives from HideVolumeOSD by gpkgpk (https://github.com/gpkgpk/HideVolumeOSD), licensed under GPL-3.0.
+
+The memory cleaner (src/PCEssentials/Services/Memory) is modelled on Mem Reduct by Henry++
+(https://github.com/henrypp/memreduct), licensed under GPL-3.0: it offers the same memory areas, settings and
+defaults and makes the same Windows calls, written anew in C#.

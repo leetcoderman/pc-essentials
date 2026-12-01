@@ -37,6 +37,7 @@ Proposed shell: a **system tray app** (in place of the Mac's menu bar icon) with
 | M8 | Fan control (beta) | Manual fan speeds or temperature curves | 🔴 (depends on the motherboard; via LibreHardwareMonitor) | L |
 | M9 | Tray readouts | Live CPU, RAM, network or temperature numbers shown as tray icons | ✅ | S |
 | M10 | Alerts | Notify on sustained high CPU, high temperature, memory pressure, low disk space or low battery | ✅ | S |
+| M11 | Memory cleaner | Free physical memory from an island page, a hotkey, a usage limit or a timer, with a tick per memory area (working sets, file cache, standby and modified lists, registry cache, combined pages) | ✅ (not in the Mac app; modelled on Mem Reduct, needs admin rights) | M |
 
 ## 3. Windows and taskbar
 | ID | Feature | What it does | Fit | Effort |
